@@ -130,6 +130,10 @@ function skruer(){
 fSl.oninput = skruer;
 sSl.oninput = skruer;
 skruer();
+document.getElementById('vSl').oninput = e => {
+  vol = parseInt(e.target.value, 10) / 100;
+  document.getElementById('vV').textContent = e.target.value;
+};
 
 document.getElementById('ned').onclick = () => { a4 = Math.max(425, a4 - 1); a4El.textContent = tal(a4); };
 document.getElementById('op').onclick = () => { a4 = Math.min(455, a4 + 1); a4El.textContent = tal(a4); };
