@@ -276,6 +276,62 @@ function vis(f){
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html> d; i < m; i++){ if (c[i] > maks){ maks = c[i]; pos = i; } }
+  if (pos <= 0) return -1;
+  const x1 = c[pos - 1], x2 = c[pos], x3 = c[pos + 1] || 0;
+  const a = (x1 + x3 - 2 * x2) / 2;
+  const b = (x3 - x1) / 2;
+  const t = a ? pos - b / (2 * a) : pos;
+  const f = rate / t;
+  return (f > 55 && f < 1400) ? f : -1;
+}
+
+function lyt(){
+  if (!koer) return;
+  analyser.getFloatTimeDomainData(data);
+  const f = autocorrelation(data, ctx.sampleRate);
+  if (f > 0){
+    historik.push(f);
+    if (historik.length > 7) historik.shift();
+    if (historik.length >= 5){
+      const sorteret = [...historik].sort((a, b) => a - b);
+      const midt = sorteret[Math.floor(sorteret.length / 2)];
+      vis(midt);
+    }
+  } else if (++vaegt > 20){
+    vaegt = 0;
+    noteEl.textContent = '–';
+    centsEl.textContent = 'Spil strengen';
+    prik.style.left = '50%';
+    displayEl.classList.remove('stem','skæv');
+    document.querySelectorAll('#strenge button').forEach(b => b.classList.remove('traf'));
+  }
+  raf = requestAnimationFrame(lyt);
+}
+
+function vis(f){
+  const num = Math.round(12 * Math.log2(f / a4) + 69);
+  const target = a4 * Math.pow(2, (num - 69) / 12);
+  const cents = Math.round(1200 * Math.log2(f / target));
+  const navn = NAvNE[((num % 12) + 12) % 12];
+  const oktav = Math.floor(num / 12) - 1;
+
+  noteEl.innerHTML = navn + '<span class="okta">' + oktav + '</span>';
+  centsEl.textContent = cents === 0 ? 'rent' : (cents > 0 ? '+' + cents + ' cent (for høj)' : cents + ' cent (for lav)');
+  const p = Math.max(-50, Math.min(50, cents));
+  prik.style.left = (50 + p) + '%';
+  displayEl.classList.toggle('stem', Math.abs(cents) <= 4);
+  displayEl.classList.toggle('skæv', Math.abs(cents) > 25);
+
+  document.querySelectorAll('#strenge button').forEach(b => {
+    const bf = parseFloat(b.dataset.f);
+    b.classList.toggle('traf', Math.abs(1200 * Math.log2(f / bf)) < 60);
+  });
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 let taerskel = 0.015, stab = 7, taeller = 0, sidsteF = 0, minne = [];
 const origAC = autocorrelation;
 autocorrelation = function(buf, rate){
