@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Guitarstemmer</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root{--gulv:#12100f;--kort:#1e1917;--kant:#3a2c26;--tekst:#f2e6df;--svag:#b99c8c;--gron:#63c98a;--rod:#e0715f;--accent:#e8b48c}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--gulv);color:var(--tekst);font-family:system-ui,sans-serif;padding:16px;padding-bottom:34px;max-width:560px;margin:0 auto;min-height:100vh}
+  header{display:flex;gap:8px;margin-bottom:16px}
+  header button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--kant);background:var(--kort);color:var(--svag);font-size:15px;font-family:inherit;font-weight:600}
+  header button.aktiv{background:var(--accent);color:#241a14;border-color:var(--accent)}
+  #display{background:var(--kort);border:1px solid var(--kant);border-radius:16px;padding:18px 14px;text-align:center;margin-bottom:14px}
+  #note{font-size:76px;font-weight:700;line-height:1;letter-spacing:2px}
+  #note .okta{font-size:26px;color:var(--svag);vertical-align:super}
+  #cents{font-size:15px;color:var(--svag);margin-top:6px;min-height:20px}
+  #naal{position:relative;height:34px;margin-top:10px;background:#2a211d;border-radius:20px;overflow:hidden}
+  #naalMidt{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#4d3a31;transform:translateX(-1px)}
+  #naalPrik{position:absolute;top:50%;left:50%;width:26px;height:26px;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%);transition:left .08s linear}
+  #display.stem #note{color:var(--gron)}
+  #display.skæv #note{color:var(--rod)}
+  #strenge{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:14px}
+  #strenge button{padding:14px 0;border-radius:10px;border:1px solid var(--kant);background:var(--kort);color:var(--tekst);font-size:17px;font-weight:700;font-family:inherit}
+  #strenge button.traf{background:var(--accent);color:#241a14;border-color:var(--accent)}
+  #strenge button small{display:block;font-size:10px;font-weight:400;color:var(--svag);margin-top:3px}
+  #strenge button.traf small{color:#5a4130}
+  .knap{width:100%;padding:16px;border-radius:12px;border:0;font-size:17px;font-weight:700;font-family:inherit;background:var(--accent);color:#241a14;margin-bottom:10px}
+  .knap.stop{background:#4a3229;color:var(--tekst)}
+  #status{font-size:13px;color:var(--svag);text-align:center;min-height:20px;margin:6px 0 16px}
+  .indstil{display:flex;align-items:center;gap:10px;background:var(--kort);border:1px solid var(--kant);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--svag)}
+  .indstil button{width:40px;height:40px;border-radius:50%;border:1px solid var(--kant);background:#2a211d;color:var(--tekst);font-size:19px;font-family:inherit}
+  .indstil span{margin-left:auto;color:var(--tekst);font-weight:700;font-size:16px}
+  #ref{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  #ref button{padding:18px 0;border-radius:12px;border:1px solid var(--kant);background:var(--kort);color:var(--tekst);font-size:16px;font-weight:700;font-family:inherit}
+  #ref button:active{background:var(--accent);color:#241a14}
+  .skjult{display:none}
+  .note{font-size:12px;color:#7d6659;text-align:center;margin-top:18px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <button id="fMik" class="aktiv">Mikrofon</button>
+  <button id="fRef">Referancetone</button>
+</header>
+
+<section id="mikDel">
+  <div id="display">
+    <div id="note">–</div>
+    <div id="cents">Tryk start og spil en streng</div>
+    <div id="naal"><div id="naalMidt"></div><div id="naalPrik"></div></div>
+  </div>
+
+  <div id="strenge">
+    <button data-f="82.41">E<small>6</small></button>
+    <button data-f="110.00">A<small>5</small></button>
+    <button data-f="146.83">D<small>4</small></button>
+    <button data-f="196.00">G<small>3</small></button>
+    <button data-f="246.94">H<small>2</small></button>
+    <button data-f="329.63">E<small>1</small></button>
+  </div>
+
+  <button class="knap" id="start">Start mikrofon</button>
+  <button class="knap stop skjult" id="stop">Stop</button>
+  <div id="status"></div>
+</section>
+
+<section id="refDel" class="skjult">
+  <p style="font-size:14px;color:var(--svag);margin:0 0 12px">Hold en knap inde for at høre tonen, og stem strengen efter den.</p>
+  <div id="ref">
+    <button data-f="82.41">E 6</button>
+    <button data-f="110.00">A 5</button>
+    <button data-f="146.83">D 4</button>
+    <button data-f="196.00">G 3</button>
+    <button data-f="246.94">H 2</button>
+    <button data-f="329.63">E 1</button>
+  </div>
+</section>
+
+<div class="indstil">
+  <span>Kammertone A4</span>
+  <button id="ned">−</button>
+  <button id="op">+</button>
+  <span id="a4">440</span>
+</div>
+
+<p class="note">Alt foregår på telefonen. Mikrofonen bruges kun til at lytte efter tonen.</p>
+
+<script>
+const NAvNE = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','H'];
+let ctx = null, analyser = null, data = null, stream = null, koer = false, raf = null;
+let a4 = 440, historik = [], vaegt = 0, wake = null;
+
+const noteEl = document.getElementById('note');
+const centsEl = document.getElementById('cents');
+const displayEl = document.getElementById('display');
+const prik = document.getElementById('naalPrik');
+const statusEl = document.getElementById('status');
+const startBtn = document.getElementById('start');
+const stopBtn = document.getElementById('stop');
+const a4El = document.getElementById('a4');
+
+function tal(n){ return n.toLocaleString('da-DK'); }
+
+document.getElementById('ned').onclick = () => { a4 = Math.max(425, a4 - 1); a4El.textContent = tal(a4); };
+document.getElementById('op').onclick = () => { a4 = Math.min(455, a4 + 1); a4El.textContent = tal(a4); };
+
+document.getElementById('fMik').onclick = () => {
+  document.getElementById('fMik').classList.add('aktiv');
+  document.getElementById('fRef').classList.remove('aktiv');
+  document.getElementById('mikDel').classList.remove('skjult');
+  document.getElementById('refDel').classList.add('skjult');
+  stopTone();
+};
+document.getElementById('fRef').onclick = () => {
+  document.getElementById('fRef').classList.add('aktiv');
+  document.getElementById('fMik').classList.remove('aktiv');
+  document.getElementById('refDel').classList.remove('skjult');
+  document.getElementById('mikDel').classList.add('skjult');
+  stopMic();
+};
+
+function lydkontekst(){
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+/* ---------- referancetoner ---------- */
+let osc = null, gain = null;
+function startTone(f){
+  const c = lydkontekst();
+  stopTone();
+  osc = c.createOscillator();
+  gain = c.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = f * (a4 / 440);
+  gain.gain.setValueAtTime(0.0001, c.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.25, c.currentTime + 0.03);
+  osc.connect(gain).connect(c.destination);
+  osc.start();
+}
+function stopTone(){
+  if (!osc || !gain || !ctx) return;
+  const nu = ctx.currentTime;
+  gain.gain.cancelScheduledValues(nu);
+  gain.gain.setValueAtTime(gain.gain.value || 0.0001, nu);
+  gain.gain.exponentialRampToValueAtTime(0.0001, nu + 0.05);
+  osc.stop(nu + 0.08);
+  osc = null; gain = null;
+}
+document.querySelectorAll('#ref button').forEach(b => {
+  const f = parseFloat(b.dataset.f);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); startTone(f); });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, stopTone));
+});
+
+/* ---------- mikrofon og tonehøjde ---------- */
+async function startMic(){
+  try{
+    const c = lydkontekst();
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+    const kilde = c.createMediaStreamSource(stream);
+    analyser = c.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0;
+    kilde.connect(analyser);
+    data = new Float32Array(analyser.fftSize);
+    koer = true;
+    historik = [];
+    statusEl.textContent = 'Lytter. Spil en enkelt streng ad gangen.';
+    startBtn.classList.add('skjult');
+    stopBtn.classList.remove('skjult');
+    if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(w => wake = w).catch(() => {});
+    lyt();
+  }catch(e){
+    statusEl.textContent = 'Mikrofonen blev ikke tilladt. Tryk igen og vælg Tillad.';
+  }
+}
+
+function stopMic(){
+  koer = false;
+  if (raf) cancelAnimationFrame(raf);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  if (wake) { wake.release().catch(() => {}); wake = null; }
+  startBtn.classList.remove('skjult');
+  stopBtn.classList.add('skjult');
+  if (!document.getElementById('mikDel').classList.contains('skjult')) statusEl.textContent = 'Stoppet.';
+  noteEl.textContent = '–';
+  centsEl.textContent = 'Tryk start og spil en streng';
+  prik.style.left = '50%';
+  displayEl.classList.remove('stem','skæv');
+  document.querySelectorAll('#strenge button').forEach(b => b.classList.remove('traf'));
+}
+startBtn.onclick = startMic;
+stopBtn.onclick = stopMic;
+
+function autocorrelation(buf, rate){
+  let n = Math.min(buf.length, 1200);
+  let rms = 0;
+  for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / n);
+  if (rms < 0.008) return -1;
+
+  let r1 = 0, r2 = n - 1;
+  for (let i = 0; i < n / 2; i++){ if (Math.abs(buf[i]) < 0.2){ r1 = i; break; } }
+  for (let i = 1; i < n / 2; i++){ if (Math.abs(buf[n - i]) < 0.2){ r2 = n - i; break; } }
+  const seg = buf.subarray(r1, r2);
+  const m = seg.length;
+  if (m < 128) return -1;
+
+  const c = new Float32Array(m);
+  for (let i = 0; i < m; i++){
+    let s = 0;
+    for (let j = 0; j < m - i; j++) s += seg[j] * seg[j + i];
+    c[i] = s;
+  }
+  let d = 0;
+  while (d < m - 1 && c[d] > c[d + 1]) d++;
+  let maks = -1, pos = -1;
+  for (let i = d; i < m; i++){ if (c[i] > maks){ maks = c[i]; pos = i; } }
+  if (pos <= 0) return -1;
+  const x1 = c[pos - 1], x2 = c[pos], x3 = c[pos + 1] || 0;
+  const a = (x1 + x3 - 2 * x2) / 2;
+  const b = (x3 - x1) / 2;
+  const t = a ? pos - b / (2 * a) : pos;
+  const f = rate / t;
+  return (f > 55 && f < 1400) ? f : -1;
+}
+
+function lyt(){
+  if (!koer) return;
+  analyser.getFloatTimeDomainData(data);
+  const f = autocorrelation(data, ctx.sampleRate);
+  if (f > 0){
+    historik.push(f);
+    if (historik.length > 7) historik.shift();
+    if (historik.length >= 5){
+      const sorteret = [...historik].sort((a, b) => a - b);
+      const midt = sorteret[Math.floor(sorteret.length / 2)];
+      vis(midt);
+    }
+  } else if (++vaegt > 20){
+    vaegt = 0;
+    noteEl.textContent = '–';
+    centsEl.textContent = 'Spil strengen';
+    prik.style.left = '50%';
+    displayEl.classList.remove('stem','skæv');
+    document.querySelectorAll('#strenge button').forEach(b => b.classList.remove('traf'));
+  }
+  raf = requestAnimationFrame(lyt);
+}
+
+function vis(f){
+  const num = Math.round(12 * Math.log2(f / a4) + 69);
+  const target = a4 * Math.pow(2, (num - 69) / 12);
+  const cents = Math.round(1200 * Math.log2(f / target));
+  const navn = NAvNE[((num % 12) + 12) % 12];
+  const oktav = Math.floor(num / 12) - 1;
+
+  noteEl.innerHTML = navn + '<span class="okta">' + oktav + '</span>';
+  centsEl.textContent = cents === 0 ? 'rent' : (cents > 0 ? '+' + cents + ' cent (for høj)' : cents + ' cent (for lav)');
+  const p = Math.max(-50, Math.min(50, cents));
+  prik.style.left = (50 + p) + '%';
+  displayEl.classList.toggle('stem', Math.abs(cents) <= 4);
+  displayEl.classList.toggle('skæv', Math.abs(cents) > 25);
+
+  document.querySelectorAll('#strenge button').forEach(b => {
+    const bf = parseFloat(b.dataset.f);
+    b.classList.toggle('traf', Math.abs(1200 * Math.log2(f / bf)) < 60);
+  });
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
