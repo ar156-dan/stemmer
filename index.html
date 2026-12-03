@@ -276,37 +276,47 @@ function vis(f){
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  function tegnIkon(size){
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const x = c.getContext('2d');
-  const s = size / 512;
-  x.fillStyle = '#12100f';
-  x.fillRect(0, 0, size, size);
-  x.strokeStyle = '#e8b48c';
-  x.lineCap = 'round';
-  x.lineJoin = 'round';
-  x.lineWidth = 38 * s;
-  x.beginPath();
-  x.moveTo(186 * s, 128 * s);
-  x.lineTo(186 * s, 250 * s);
-  x.arc(256 * s, 250 * s, 70 * s, Math.PI, 0, true);
-  x.lineTo(326 * s, 128 * s);
-  x.stroke();
-  x.beginPath();
-  x.moveTo(256 * s, 318 * s);
-  x.lineTo(256 * s, 424 * s);
-  x.stroke();
-  return c.toDataURL('image/png');
+let taerskel = 0.015, stab = 7, taeller = 0, sidsteF = 0, minne = [];
+const origAC = autocorrelation;
+autocorrelation = function(buf, rate){
+  let n = Math.min(buf.length, 1200), rms = 0;
+  for (let i = 0; i < n; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / n);
+  if (rms < taerskel) return -1;
+  return origAC(buf, rate);
+};
+const origVis = vis;
+vis = function(f){
+  if (sidsteF && Math.abs(1200 * Math.log2(f / sidsteF)) > 8) taeller = 0;
+  sidsteF = f;
+  taeller++;
+  if (taeller < stab) return;
+  minne.push(f);
+  if (minne.length > 9) minne.shift();
+  const s = [...minne].sort((a, b) => a - b);
+  origVis(s[Math.floor(s.length / 2)]);
+};
+
+const boks = document.createElement('div');
+boks.style.cssText = 'background:#1e1917;border:1px solid #3a2c26;border-radius:12px;padding:12px 14px;margin:0 0 14px';
+boks.innerHTML =
+  '<label style="display:block;font-size:13px;color:#b99c8c;margin-bottom:4px">Følsomhed <span id="fV"></span></label>' +
+  '<input id="fSl" type="range" min="1" max="10" step="1" value="4" style="width:100%">' +
+  '<label style="display:block;font-size:13px;color:#b99c8c;margin:12px 0 4px">Stabilitet <span id="sV"></span></label>' +
+  '<input id="sSl" type="range" min="3" max="15" step="1" value="7" style="width:100%">';
+document.getElementById('strenge').after(boks);
+
+const fSl = document.getElementById('fSl');
+const sSl = document.getElementById('sSl');
+function opdater(){
+  taerskel = 0.034 - (parseInt(fSl.value, 10) - 1) * 0.0033;
+  stab = parseInt(sSl.value, 10);
+  document.getElementById('fV').textContent = fSl.value;
+  document.getElementById('sV').textContent = sSl.value;
 }
-[192, 512].forEach(s => {
-  const a = document.createElement('a');
-  a.href = tegnIkon(s);
-  a.download = 'ikon-' + s + '.png';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-});
+fSl.oninput = opdater;
+sSl.oninput = opdater;
+opdater();
 </script>
 </body>
 </html>
