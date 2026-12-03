@@ -276,6 +276,37 @@ function vis(f){
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  function tegnIkon(size){
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d');
+  const s = size / 512;
+  x.fillStyle = '#12100f';
+  x.fillRect(0, 0, size, size);
+  x.strokeStyle = '#e8b48c';
+  x.lineCap = 'round';
+  x.lineJoin = 'round';
+  x.lineWidth = 38 * s;
+  x.beginPath();
+  x.moveTo(186 * s, 128 * s);
+  x.lineTo(186 * s, 250 * s);
+  x.arc(256 * s, 250 * s, 70 * s, Math.PI, 0, true);
+  x.lineTo(326 * s, 128 * s);
+  x.stroke();
+  x.beginPath();
+  x.moveTo(256 * s, 318 * s);
+  x.lineTo(256 * s, 424 * s);
+  x.stroke();
+  return c.toDataURL('image/png');
+}
+[192, 512].forEach(s => {
+  const a = document.createElement('a');
+  a.href = tegnIkon(s);
+  a.download = 'ikon-' + s + '.png';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+});
 </script>
 </body>
 </html>
